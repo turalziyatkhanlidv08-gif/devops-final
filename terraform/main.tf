@@ -39,6 +39,10 @@ resource "terraform_data" "vm" {
     EOT
   }
 
+  lifecycle {
+    ignore_changes = [triggers_replace]
+  }
+
   provisioner "local-exec" {
     when    = destroy
     command = "limactl delete --force '${self.input.name}'"

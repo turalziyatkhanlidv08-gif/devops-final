@@ -33,3 +33,18 @@ provision:
       #!/bin/bash
       set -eux -o pipefail
       hostnamectl set-hostname ops
+      H="$(hostname)"
+      IP="$(ip -4 -o addr show | awk '{print $4}' | cut -d/ -f1 | grep '^192.168.104.' | head -1)"
+      sed -i "/[[:space:]]$H$/d" /etc/hosts
+      [ -n "$IP" ] && echo "$IP $H" >> /etc/hosts
+      mkdir -p /etc/systemd/resolved.conf.d
+      printf '[Resolve]\nMulticastDNS=no\nLLMNR=no\n' > /etc/systemd/resolved.conf.d/90-lab.conf
+      for f in /run/systemd/network/*-lima1.network; do
+        [ -e "$f" ] || continue
+        d="/etc/systemd/network/$(basename "$f").d"
+        mkdir -p "$d"
+        printf '[Network]\nMulticastDNS=no\nLLMNR=no\nDNSDefaultRoute=no\n\n[DHCPv4]\nUseDNS=false\n\n[IPv6AcceptRA]\nUseDNS=false\n' > "$d/90-lab.conf"
+      done
+      networkctl reload || true
+      resolvectl dns lima1 "" || true
+      systemctl restart systemd-resolved
