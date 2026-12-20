@@ -19,15 +19,15 @@ providers:
     publishedService:
       enabled: true
 service:
-  type: LoadBalancer
+  spec:
+    type: LoadBalancer
   annotations:
     metallb.io/loadBalancerIPs: @@INGRESS_IP@@
-logs:
-  general:
-    format: json
-  access:
-    enabled: true
-    format: json
+log:
+  format: json
+accessLog:
+  enabled: true
+  format: json
 metrics:
   prometheus:
     serviceMonitor:
