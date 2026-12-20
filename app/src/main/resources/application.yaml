@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: deposit-api
+  config:
+    import: optional:file:/vault/secrets/app.properties
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/appdb}
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 5
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+server:
+  port: 8080
+  shutdown: graceful
+
+app:
+  version: ${APP_VERSION:dev}
+  api-key: ${APP_API_KEY:}
+  simulate-failure: ${APP_SIMULATE_FAILURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  metrics:
+    tags:
+      application: deposit-api
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 100ms,250ms,500ms,1s
+
+logging:
+  structured:
+    format:
+      console: ecs

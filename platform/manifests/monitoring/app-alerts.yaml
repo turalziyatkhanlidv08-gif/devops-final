@@ -1,0 +1,81 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: devops-app-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: devops-app.availability
+      rules:
+        - alert: DepositApiDown
+          expr: sum(up{namespace="app", job="devops-app"}) == 0 or absent(up{namespace="app", job="devops-app"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: Deposit API has no healthy scrape targets
+            description: Prometheus cannot scrape any devops-app pod in namespace app for more than 1 minute.
+        - alert: DepositApiPodRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="app"}[10m]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: Pod {{ $labels.pod }} is restarting frequently
+            description: Container {{ $labels.container }} restarted {{ $value | humanize }} times in 10 minutes.
+    - name: devops-app.performance
+      rules:
+        - record: devops_app:http_requests:rate1m
+          expr: sum(rate(http_server_requests_seconds_count{namespace="app", job="devops-app", uri!~"/actuator.*"}[1m]))
+        - record: devops_app:http_latency_p95:5m
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{namespace="app", job="devops-app", uri!~"/actuator.*"}[5m])))
+        - alert: DepositApiHighLatency
+          expr: devops_app:http_latency_p95:5m > 0.5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Deposit API p95 latency is above 500ms
+            description: p95 latency is {{ $value | humanizeDuration }} over the last 5 minutes.
+        - alert: DepositApiHighErrorRate
+          expr: |
+            sum(rate(http_server_requests_seconds_count{namespace="app", job="devops-app", status=~"5..", uri!~"/actuator.*"}[5m]))
+              /
+            clamp_min(sum(rate(http_server_requests_seconds_count{namespace="app", job="devops-app", uri!~"/actuator.*"}[5m])), 0.001) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: Deposit API 5xx error rate is above 5%
+            description: Error ratio is {{ $value | humanizePercentage }}.
+        - alert: DepositApiHighCpu
+          expr: |
+            sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="app", container="app"}[5m]))
+              /
+            sum by (pod) (kube_pod_container_resource_limits{namespace="app", container="app", resource="cpu"}) > 0.8
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Pod {{ $labels.pod }} uses more than 80% of its CPU limit
+        - alert: DepositApiHighMemory
+          expr: |
+            sum by (pod) (container_memory_working_set_bytes{namespace="app", container="app"})
+              /
+            sum by (pod) (kube_pod_container_resource_limits{namespace="app", container="app", resource="memory"}) > 0.9
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Pod {{ $labels.pod }} uses more than 90% of its memory limit
+        - alert: DepositApiHpaAtMaxReplicas
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas{namespace="app"}
+              >=
+            kube_horizontalpodautoscaler_spec_max_replicas{namespace="app"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: HPA {{ $labels.horizontalpodautoscaler }} is at maximum replicas

@@ -1,0 +1,25 @@
+cluster_name: devops.local
+kube_network_plugin: calico
+kube_proxy_mode: ipvs
+kube_proxy_strict_arp: true
+container_manager: containerd
+dns_mode: coredns
+enable_nodelocaldns: true
+kubeconfig_localhost: true
+kubectl_localhost: false
+helm_enabled: false
+ingress_nginx_enabled: false
+metrics_server_enabled: true
+metrics_server_kubelet_insecure_tls: true
+kubernetes_audit: true
+audit_log_maxage: 7
+audit_log_maxbackups: 3
+audit_log_maxsize: 50
+auto_renew_certificates: true
+kube_apiserver_enable_admission_plugins:
+  - NodeRestriction
+  - PodSecurity
+calico_ip_auto_method: "interface=lima0"
+calico_pool_blocksize: 26
+kube_pods_subnet: 10.233.64.0/18
+kube_service_addresses: 10.233.0.0/18

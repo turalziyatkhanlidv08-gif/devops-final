@@ -1,0 +1,64 @@
+image:
+  repository: ghcr.io/example/devops-final-app
+  tag: latest
+  pullPolicy: IfNotPresent
+
+imagePullSecrets:
+  - name: ghcr-pull
+
+replicaCount: 2
+
+simulateFailure: false
+
+serviceAccount:
+  name: devops-app
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 320Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 60
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: traefik
+  host: app.example.local
+  clusterIssuer: lab-ca
+  tlsSecretName: devops-app-tls
+
+serviceMonitor:
+  enabled: true
+  interval: 15s
+
+vault:
+  enabled: true
+  role: devops-app
+  secretPath: secret/data/app/config
+
+database:
+  name: appdb
+  user: app
+
+postgres:
+  image: postgres:17-alpine
+  storageClass: nfs-client
+  size: 2Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi

@@ -1,0 +1,59 @@
+vmType: vz
+cpus: ${cpus}
+memory: "${memory}"
+disk: "${disk}"
+images:
+  - location: "${image_url}"
+    arch: "aarch64"
+mounts: []
+containerd:
+  system: false
+  user: false
+networks:
+  - vzNAT: true
+ssh:
+  loadDotSSHPubKeys: false
+  forwardAgent: false
+portForwards:
+  - guestIP: "0.0.0.0"
+    guestPortRange: [1, 65535]
+    proto: any
+    ignore: true
+  - guestIP: "127.0.0.1"
+    guestPortRange: [1, 65535]
+    proto: any
+    ignore: true
+provision:
+  - mode: system
+    script: |
+      #!/bin/bash
+      set -eux -o pipefail
+      hostnamectl set-hostname ${hostname}
+%{ if corp_ca != "" ~}
+      mkdir -p /usr/local/share/ca-certificates/corp
+      cat > /usr/local/share/ca-certificates/corp-bundle.pem <<'EOF'
+      ${indent(6, corp_ca)}
+      EOF
+      rm -f /usr/local/share/ca-certificates/corp/*.crt
+      awk 'BEGIN{n=0} /BEGIN CERTIFICATE/{n++} n>0{print > ("/usr/local/share/ca-certificates/corp/corp-" n ".crt")}' /usr/local/share/ca-certificates/corp-bundle.pem
+      update-ca-certificates
+%{ endif ~}
+      id devops >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo devops
+      echo 'devops ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-devops
+      chmod 0440 /etc/sudoers.d/90-devops
+      install -d -m 0700 -o devops -g devops /home/devops/.ssh
+      echo '${ssh_public_key}' > /home/devops/.ssh/authorized_keys
+      chown devops:devops /home/devops/.ssh/authorized_keys
+      chmod 0600 /home/devops/.ssh/authorized_keys
+      cat > /etc/ssh/sshd_config.d/90-hardening.conf <<'EOF'
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      EOF
+      systemctl restart ssh
+      if [ ! -f /var/lib/devops-node-ready ]; then
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -q
+        apt-get install -y -q nfs-common python3 curl jq
+        touch /var/lib/devops-node-ready
+      fi

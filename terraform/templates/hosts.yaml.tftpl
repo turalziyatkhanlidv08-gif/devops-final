@@ -1,0 +1,33 @@
+all:
+  vars:
+    ansible_user: devops
+    ansible_become: true
+    ansible_ssh_private_key_file: ${ssh_private_key}
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+  hosts:
+%{ for name, ip in all_nodes ~}
+    ${name}:
+      ansible_host: ${ip}
+      ip: ${ip}
+      access_ip: ${ip}
+%{ endfor ~}
+  children:
+    kube_control_plane:
+      hosts:
+%{ for name, ip in masters ~}
+        ${name}:
+%{ endfor ~}
+    etcd:
+      hosts:
+%{ for name, ip in masters ~}
+        ${name}:
+%{ endfor ~}
+    kube_node:
+      hosts:
+%{ for name, ip in all_nodes ~}
+        ${name}:
+%{ endfor ~}
+    k8s_cluster:
+      children:
+        kube_control_plane:
+        kube_node:

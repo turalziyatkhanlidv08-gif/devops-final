@@ -1,0 +1,2 @@
+Deposit API {{ .Values.image.tag }} deployed.
+URL: https://{{ .Values.ingress.host }}/api/info

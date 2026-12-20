@@ -1,0 +1,6 @@
+upstream_dns_servers:
+  - 1.1.1.1
+  - 8.8.8.8
+download_run_once: false
+download_localhost: false
+unsafe_show_logs: false
