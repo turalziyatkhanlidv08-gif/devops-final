@@ -17,7 +17,7 @@ spec:
         releaseName: vault
         valueFiles:
           - $values/platform/values/vault.yaml
-    - repoURL: git@github.com:turalziyatkhanlidv08-gif/devops-final.git
+    - repoURL: ssh://git@ssh.github.com:443/turalziyatkhanlidv08-gif/devops-final.git
       targetRevision: main
       ref: values
   destination:

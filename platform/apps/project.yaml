@@ -8,7 +8,7 @@ metadata:
 spec:
   description: Platform components managed by GitOps
   sourceRepos:
-    - git@github.com:turalziyatkhanlidv08-gif/devops-final.git
+    - ssh://git@ssh.github.com:443/turalziyatkhanlidv08-gif/devops-final.git
     - https://metallb.github.io/metallb
     - https://charts.jetstack.io
     - https://kubernetes-sigs.github.io/nfs-subdir-external-provisioner

@@ -10,7 +10,7 @@ metadata:
 spec:
   project: platform
   source:
-    repoURL: git@github.com:turalziyatkhanlidv08-gif/devops-final.git
+    repoURL: ssh://git@ssh.github.com:443/turalziyatkhanlidv08-gif/devops-final.git
     targetRevision: main
     path: platform/manifests/app-namespace
   destination:
