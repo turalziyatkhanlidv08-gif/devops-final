@@ -18,9 +18,9 @@ variable "ubuntu_image_url" {
   default = "https://cloud-images.ubuntu.com/releases/noble/release/ubuntu-24.04-server-cloudimg-arm64.img"
 }
 
-variable "network_interface" {
+variable "cluster_network_prefix" {
   type    = string
-  default = "lima0"
+  default = "192.168.104."
 }
 
 variable "nodes" {

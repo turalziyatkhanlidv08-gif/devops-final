@@ -6,9 +6,14 @@ set -euo pipefail
 OPS_USER="${OPS_USER:?}"
 OPS_HOME="${OPS_HOME:?}"
 PG_PASSWORD_FILE="${PG_PASSWORD_FILE:?}"
-IFACE="lima0"
-OPS_IP="$(ip -4 -o addr show "$IFACE" | awk '{print $4}' | cut -d/ -f1)"
-SUBNET="$(ip -4 -o addr show "$IFACE" | awk '{print $4}' | python3 -c 'import ipaddress,sys;print(ipaddress.ip_interface(sys.stdin.read().strip()).network)')"
+CLUSTER_PREFIX="${CLUSTER_PREFIX:-192.168.104.}"
+ADDRS="$(ip -4 -o addr show | awk '$2 != "lo" {print $2, $4}')"
+CLUSTER_CIDR="$(echo "$ADDRS" | awk '{print $2}' | grep "^$CLUSTER_PREFIX" | head -1)"
+HOST_CIDR="$(echo "$ADDRS" | awk '$1 ~ /^lima/ {print $2}' | grep -v "^$CLUSTER_PREFIX" | head -1)"
+[ -n "$CLUSTER_CIDR" ] && [ -n "$HOST_CIDR" ] || { echo "missing lima network addresses: $ADDRS"; exit 1; }
+OPS_IP="${HOST_CIDR%/*}"
+OPS_CLUSTER_IP="${CLUSTER_CIDR%/*}"
+SUBNET="$(python3 -c "import ipaddress;print(ipaddress.ip_interface('$CLUSTER_CIDR').network)")"
 HOST_GW="$(echo "$OPS_IP" | awk -F. '{print $1"."$2"."$3".1"}')"
 BIN=/usr/local/bin
 ARCH=arm64
@@ -135,7 +140,7 @@ Wants=network-online.target
 
 [Service]
 User=$OPS_USER
-ExecStart=$BIN/weed server -dir=/var/lib/seaweedfs -ip=$OPS_IP -ip.bind=$OPS_IP -master.volumeSizeLimitMB=256 -volume.max=40 -s3 -s3.port=8333 -s3.config=$OPS_HOME/.devops-final/secrets/s3.json
+ExecStart=$BIN/weed server -dir=/var/lib/seaweedfs -ip=$OPS_CLUSTER_IP -ip.bind=$OPS_CLUSTER_IP -master.volumeSizeLimitMB=256 -volume.max=40 -s3 -s3.port=8333 -s3.config=$OPS_HOME/.devops-final/secrets/s3.json
 Restart=always
 RestartSec=5
 
@@ -145,4 +150,4 @@ EOF
 systemctl daemon-reload
 
 log "Done"
-echo "OPS_IP=$OPS_IP SUBNET=$SUBNET HOST_GW=$HOST_GW"
+echo "OPS_IP=$OPS_IP OPS_CLUSTER_IP=$OPS_CLUSTER_IP CLUSTER_SUBNET=$SUBNET HOST_GW=$HOST_GW"

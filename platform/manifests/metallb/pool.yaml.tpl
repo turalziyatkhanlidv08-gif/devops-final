@@ -16,5 +16,3 @@ metadata:
 spec:
   ipAddressPools:
     - lab-pool
-  interfaces:
-    - lima0

@@ -68,8 +68,30 @@ ops_shell() {
   limactl shell --workdir /work/devops-final "$OPS_VM" -- "$@"
 }
 
+CLUSTER_PREFIX="192.168.104."
+
+lima_addrs() {
+  limactl shell "$1" -- ip -4 -o addr show 2>/dev/null | awk '$2 != "lo" {print $2, $4}' | sed 's#/[0-9]*$##' || true
+}
+
 ops_ip() {
-  ops_shell ip -4 -o addr show lima0 | awk '{print $4}' | cut -d/ -f1 | head -1
+  local a i
+  for i in $(seq 1 30); do
+    a="$(lima_addrs "$OPS_VM" | awk '$1 ~ /^lima/ {print $2}' | grep -v "^$CLUSTER_PREFIX" | head -1 || true)"
+    [ -n "$a" ] && { echo "$a"; return 0; }
+    sleep 3
+  done
+  return 0
+}
+
+ops_cluster_ip() {
+  local a i
+  for i in $(seq 1 30); do
+    a="$(lima_addrs "$OPS_VM" | awk '{print $2}' | grep "^$CLUSTER_PREFIX" | head -1 || true)"
+    [ -n "$a" ] && { echo "$a"; return 0; }
+    sleep 3
+  done
+  return 0
 }
 
 pg_conn() {

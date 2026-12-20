@@ -13,6 +13,7 @@ containerd:
   system: false
   user: false
 networks:
+  - lima: user-v2
   - vzNAT: true
 ssh:
   loadDotSSHPubKeys: false

@@ -1,0 +1,35 @@
+all:
+  vars:
+    ansible_user: devops
+    ansible_become: true
+    ansible_ssh_private_key_file: ~/.devops-final/secrets/id_ed25519
+    ansible_ssh_common_args: "-o StrictHostKeyChecking=accept-new"
+  hosts:
+    k8s-master:
+      ansible_host: 192.168.104.5
+      ip: 192.168.104.5
+      access_ip: 192.168.104.5
+    k8s-worker1:
+      ansible_host: 192.168.104.4
+      ip: 192.168.104.4
+      access_ip: 192.168.104.4
+    k8s-worker2:
+      ansible_host: 192.168.104.3
+      ip: 192.168.104.3
+      access_ip: 192.168.104.3
+  children:
+    kube_control_plane:
+      hosts:
+        k8s-master:
+    etcd:
+      hosts:
+        k8s-master:
+    kube_node:
+      hosts:
+        k8s-master:
+        k8s-worker1:
+        k8s-worker2:
+    k8s_cluster:
+      children:
+        kube_control_plane:
+        kube_node:

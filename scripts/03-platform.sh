@@ -10,13 +10,11 @@ kubectl get nodes > /dev/null || die "cluster is not reachable, run phase 2 firs
 OWNER="$(github_owner)"
 export REPO_URL="$(repo_ssh_url)"
 
-log "Lab DNS names ($DNS_MODE)"
-if [ "$DNS_MODE" = "hosts" ]; then
-  sudo sed -i '/# devops-lab$/d' /etc/hosts
-  for h in app argocd grafana prometheus alertmanager kibana vault; do
-    echo "$INGRESS_IP $h.$BASE_DOMAIN # devops-lab" | sudo tee -a /etc/hosts > /dev/null
-  done
-fi
+log "Lab DNS names inside the lab network"
+sudo sed -i '/ devops-lab$/d' /etc/hosts
+for h in app argocd grafana prometheus alertmanager kibana vault; do
+  echo "$INGRESS_NODE_IP $h.$BASE_DOMAIN devops-lab" | sudo tee -a /etc/hosts > /dev/null
+done
 getent hosts "app.$BASE_DOMAIN"
 
 log "Velero bucket on S3 service $S3_HOST"

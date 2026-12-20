@@ -19,6 +19,7 @@ case "$phase" in
   6) script="06-backup-dr.sh" ;;
   demo) script="07-demo.sh" ;;
   evidence) script="08-evidence.sh" ;;
+  reset) script="99-reset.sh"; where="mac" ;;
   shell) exec limactl shell --workdir /work/devops-final ops ;;
   *) echo "unknown phase: $phase"; exit 1 ;;
 esac

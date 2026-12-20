@@ -50,13 +50,14 @@ data "external" "vm_ip" {
 
   program = ["bash", "${path.module}/scripts/vm-ip.sh"]
   query = {
-    name  = terraform_data.vm[each.key].output.name
-    iface = var.network_interface
+    name           = terraform_data.vm[each.key].output.name
+    cluster_prefix = var.cluster_network_prefix
   }
 }
 
 locals {
-  node_ips   = { for k, v in data.external.vm_ip : k => v.result.ip }
+  node_ips   = { for k, v in data.external.vm_ip : k => v.result.cluster_ip }
+  host_ips   = { for k, v in data.external.vm_ip : k => v.result.host_ip }
   master_ips = { for k, v in var.nodes : k => local.node_ips[k] if v.role == "master" }
   master_ip  = local.node_ips[local.master_name]
   subnet     = format("%s.0/24", join(".", slice(split(".", local.master_ip), 0, 3)))

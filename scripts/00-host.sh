@@ -62,8 +62,11 @@ limactl start --tty=false "$OPS_VM"
 OPS_USER="$(limactl shell "$OPS_VM" -- id -un)"
 OPS_HOME="$(limactl shell "$OPS_VM" -- sh -c 'echo $HOME')"
 OPS_IP="$(ops_ip)"
+OPS_CLUSTER_IP="$(ops_cluster_ip)"
+limactl shell "$OPS_VM" -- ip -4 -br addr
 [ -n "$OPS_IP" ] || die "ops VM has no vzNAT address"
-ok "ops VM user=$OPS_USER ip=$OPS_IP"
+[ -n "$OPS_CLUSTER_IP" ] || die "ops VM has no user-v2 address"
+ok "ops VM user=$OPS_USER host-ip=$OPS_IP cluster-ip=$OPS_CLUSTER_IP"
 
 log "Copy secrets into ops VM"
 limactl shell "$OPS_VM" -- bash -c 'mkdir -p ~/.devops-final/secrets && chmod 700 ~/.devops-final/secrets'
@@ -80,15 +83,16 @@ limactl shell "$OPS_VM" -- sudo OPS_USER="$OPS_USER" OPS_HOME="$OPS_HOME" CORP_C
 log "Start S3 service and create the velero bucket"
 limactl shell "$OPS_VM" -- sudo systemctl enable --now seaweedfs
 for i in $(seq 1 30); do
-  limactl shell "$OPS_VM" -- curl -s -o /dev/null "http://$OPS_IP:8333" && break
+  limactl shell "$OPS_VM" -- curl -s -o /dev/null "http://$OPS_CLUSTER_IP:8333" && break
   sleep 3
 done
 sleep 5
-limactl shell "$OPS_VM" -- bash -c "echo 's3.bucket.create -name velero' | weed shell -master=$OPS_IP:9333 2>&1 | tail -2; echo 's3.bucket.list' | weed shell -master=$OPS_IP:9333 2>&1 | tail -3" || warn "bucket creation will be retried in phase 3"
+limactl shell "$OPS_VM" -- bash -c "echo 's3.bucket.create -name velero' | weed shell -master=$OPS_CLUSTER_IP:9333 2>&1 | tail -2; echo 's3.bucket.list' | weed shell -master=$OPS_CLUSTER_IP:9333 2>&1 | tail -3" || warn "bucket creation will be retried in phase 3"
 
 log "Lab environment"
 set_env OPS_IP "$OPS_IP"
 set_env OPS_USER "$OPS_USER"
+set_env OPS_CLUSTER_IP "$OPS_CLUSTER_IP"
 set_env HOST_GW "$(echo "$OPS_IP" | awk -F. '{print $1"."$2"."$3".1"}')"
 cat "$LAB_ENV"
 limactl copy "$LAB_ENV" "$OPS_VM:$OPS_HOME/.devops-final/lab.env"

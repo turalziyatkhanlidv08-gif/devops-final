@@ -1,5 +1,12 @@
 deployment:
   replicas: 1
+nodeSelector:
+  kubernetes.io/hostname: @@INGRESS_NODE@@
+ports:
+  web:
+    hostPort: 80
+  websecure:
+    hostPort: 443
 ingressClass:
   enabled: true
   isDefaultClass: true

@@ -2,6 +2,10 @@ output "node_ips" {
   value = local.node_ips
 }
 
+output "host_ips" {
+  value = local.host_ips
+}
+
 output "master_ip" {
   value = local.master_ip
 }

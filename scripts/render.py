@@ -11,6 +11,7 @@ keys = [
     "BASE_DOMAIN",
     "LB_RANGE",
     "INGRESS_IP",
+    "INGRESS_NODE",
     "NFS_SERVER",
     "NFS_PATH",
     "REPO_URL",
