@@ -12,7 +12,7 @@ spec:
   source:
     repoURL: https://helm.elastic.co
     chart: eck-operator
-    targetRevision: "*"
+    targetRevision: "3.6.0"
     helm:
       releaseName: eck-operator
       valuesObject:

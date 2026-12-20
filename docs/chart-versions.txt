@@ -1,0 +1,9 @@
+argo/argo-cd                                                 chart=10.20.12   app=v3.6.6
+metallb/metallb                                              chart=0.16.2     app=v0.16.2
+jetstack/cert-manager                                        chart=v1.22.0    app=v1.22.0
+nfs-subdir-external-provisioner/nfs-subdir-external-provisioner chart=4.0.18     app=4.0.2
+traefik/traefik                                              chart=43.3.1     app=v3.8.2
+prometheus-community/kube-prometheus-stack                   chart=96.9.1     app=v0.96.0
+elastic/eck-operator                                         chart=3.6.0      app=3.6.0
+hashicorp/vault                                              chart=0.35.0     app=2.2.2
+vmware-tanzu/velero                                          chart=12.2.6     app=1.18.2
