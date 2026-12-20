@@ -29,7 +29,8 @@ fi
 log "Unseal"
 if [ "$(status_json | jq -r .sealed)" = "true" ]; then
   for i in 0 1; do
-    jq -r ".unseal_keys_b64[$i]" "$SECRETS/vault-init.json" | $V vault operator unseal - > /dev/null
+    KEY="$(jq -r ".unseal_keys_b64[$i]" "$SECRETS/vault-init.json")"
+    $V vault operator unseal "$KEY" > /dev/null
   done
 fi
 status_json | jq '{initialized, sealed, version, storage_type, t, n}'
